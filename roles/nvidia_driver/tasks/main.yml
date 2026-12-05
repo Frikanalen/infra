@@ -56,3 +56,24 @@
     --allow-empty-initial-configuration --no-probe-all-gpus
   args:
     creates: /etc/X11/xorg.conf
+
+# unattended-upgrades upgraded the 580 packages on caspar1 on 2026-12-05
+# (580.178.04 -> 580.196.07) while the old kernel module stayed loaded:
+# nvidia-smi then fails with a driver/library version mismatch
+# (NvidiaSmiFailing), and the next CasparCG/X start would load the new
+# userspace against the old module and fall back to llvmpipe. A driver
+# upgrade needs an off-air module reload or reboot, so it is done by hand,
+# never by unattended-upgrades. Plain `apt upgrade` still upgrades them.
+- name: Keep unattended-upgrades away from the NVIDIA driver
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/51nvidia-no-unattended-upgrades
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      // Managed by Ansible (infra roles/nvidia_driver). See the role for why.
+      Unattended-Upgrade::Package-Blacklist {
+          "^nvidia-";
+          "^libnvidia-";
+          "^xserver-xorg-video-nvidia";
+      };
