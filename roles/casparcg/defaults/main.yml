@@ -21,7 +21,7 @@ casparcg_server_deb_src: ""
 # empty the list, `apt-mark unhold <pkg>` and reinstall Ubuntu's version.
 # A running CasparCG keeps the old library until nodm is restarted.
 casparcg_patched_debs: []
-# Extra environment for the server process, set in the nodm session, e.g.
+# Extra environment for the server process (nodm session or casparcg.service), e.g.
 # CASPAR_DECKLINK_DIAG_LOG for the diagnostic build. Takes effect at the
 # next CasparCG start.
 casparcg_env: {}
@@ -34,8 +34,21 @@ casparcg_user: "casparcg"
 # Media archive, mounted from file01 by roles/nfs_client (see
 # group_vars/caspar.yml and playbooks/caspar.yml)
 casparcg_media_path: "/mnt/media/"
-# nodm settings
+# nodm settings (used unless casparcg_headless)
 nodm_enabled: true
+# Run CasparCG as a plain systemd service (casparcg.service, templates/
+# casparcg.service.j2) with no X server, instead of as nodm's X session.
+# CasparCG 2.5.0+ renders through EGL when DISPLAY is unset
+# (accelerator/ogl/util/context.cpp) and starts CEF with
+# --ozone-platform=headless, where ANGLE defaults to Vulkan instead of GL
+# (modules/html/html.cpp). The screen consumer still needs X, so a headless
+# host must not list one. Switching either way stops one service and starts
+# the other: CasparCG goes off air for a few seconds, so apply it in a cue
+# window. Needs a GPU with EGL (nvidia_driver); untested on Mesa hosts.
+casparcg_headless: false
+# CEF's ANGLE backend (<html><angle-backend>): "" leaves CasparCG's default
+# (gl under X, vulkan headless). Other values: gl, gl-egl, vulkan, swiftshader.
+casparcg_html_angle_backend: ""
 # Preload files/mallinfo_clamp.c into CasparCG, so its embedded Chromium
 # can't crash the server once the heap passes 2 GiB. Takes effect the next
 # time CasparCG starts (nodm doesn't restart it on a config change).
