@@ -293,8 +293,8 @@ spec:
               The GPU driver is not answering on {{ '{{ $labels.instance }}' }}.
               On caspar1 this usually means the NVIDIA module and userspace
               versions differ after an upgrade, and CasparCG is rendering on
-              the CPU (llvmpipe). Reload the module (stop nodm) and restart
-              playout-0.
+              the CPU (llvmpipe). Reload the module (stop nodm, or
+              casparcg.service on a headless host) and restart playout-0.
 
         - alert: NvidiaMetricsStale
           expr: >-

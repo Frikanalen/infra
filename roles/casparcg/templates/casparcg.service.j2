@@ -1,0 +1,38 @@
+# {{ ansible_managed }}
+# CasparCG without an X server (casparcg_headless, roles/casparcg). Replaces
+# nodm's X session: same binary, config, environment, preload and limits.
+[Unit]
+Description=CasparCG Server (headless)
+After=network-online.target remote-fs.target
+Wants=network-online.target
+Conflicts=nodm.service
+
+[Service]
+User={{ casparcg_user }}
+SupplementaryGroups=video render
+# CasparCG writes log/ relative to its working directory, as under nodm.
+WorkingDirectory=~
+# No DISPLAY: CasparCG picks EGL and CEF's headless ozone platform.
+UnsetEnvironment=DISPLAY WAYLAND_DISPLAY
+{% if casparcg_mallinfo_clamp %}
+# See files/mallinfo_clamp.c.
+Environment=LD_PRELOAD=/usr/local/lib/mallinfo_clamp.so
+{% endif %}
+{% for key, value in casparcg_env.items() %}
+Environment="{{ key }}={{ value }}"
+{% endfor %}
+ExecStart={{ casparcg_exec }} /etc/casparcg.config
+SyslogIdentifier=casparcg
+{% if casparcg_coredump %}
+LimitCORE=infinity
+{% endif %}
+{% if casparcg_rtprio | int > 0 %}
+LimitRTPRIO={{ casparcg_rtprio }}
+{% endif %}
+# nodm restarted the session the same way; AMCP RESTART exits with 5.
+Restart=always
+RestartSec=1
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target
