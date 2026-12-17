@@ -18,6 +18,32 @@
   become: true
   notify: Reload cubemap
 
+# A reload makes cubemap re-exec and hand its state to the new process. If
+# that hand-over fails, the process exits, and the packaged unit leaves it
+# down: on 2026-12-14 the nightly logrotate reload killed it for 12 hours.
+# Restart it instead; clients reconnect to the fresh process.
+- name: Create the cubemap drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/cubemap.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+
+- name: Restart cubemap if it exits with an error
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/cubemap.service.d/restart.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Service]
+      Restart=on-failure
+      RestartSec=5s
+  become: true
+  notify: Reload systemd for cubemap
+
 - name: Ensure cubemap is started and enabled
   ansible.builtin.service:
     name: cubemap
