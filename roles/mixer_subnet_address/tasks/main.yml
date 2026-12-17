@@ -7,6 +7,25 @@
     group: root
     mode: "0600"
 
+# networkd works from what `netplan generate` wrote to /run/systemd/network,
+# not from the YAML above. Without regenerating, the next time networkd
+# reconfigures the interface it drops the address: on 2026-12-17 prod-kube-2,
+# -3 and -4 had the YAML but no address, so atemkontroll could only reach
+# the ATEM from prod-kube-1. Regenerate whenever the generated config lacks
+# the address; this only writes files and does not touch the interface.
+- name: Check that networkd's generated config has the mixer-subnet address
+  ansible.builtin.command:
+    argv: [grep, -rqxF, "Address={{ mixer_subnet_address }}", /run/systemd/network]
+  register: mixer_subnet_generated
+  changed_when: false
+  failed_when: mixer_subnet_generated.rc > 1
+
+- name: Regenerate networkd config from netplan
+  ansible.builtin.command:
+    argv: [netplan, generate]
+  when: mixer_subnet_generated.rc != 0
+  changed_when: true
+
 # Add the address to the running interface directly instead of running
 # `netplan apply`, which would re-apply every interface on a live
 # Kubernetes node for the sake of one extra address.
