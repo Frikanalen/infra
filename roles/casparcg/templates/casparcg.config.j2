@@ -8,9 +8,14 @@
     <font-path>font/</font-path>
   </paths>
   <lock-clear-phrase>secret</lock-clear-phrase>
-{% if casparcg_html_enable_gpu %}
+{% if casparcg_html_enable_gpu or casparcg_html_angle_backend %}
   <html>
+{% if casparcg_html_enable_gpu %}
     <enable-gpu>true</enable-gpu>
+{% endif %}
+{% if casparcg_html_angle_backend %}
+    <angle-backend>{{ casparcg_html_angle_backend }}</angle-backend>
+{% endif %}
   </html>
 {% endif %}
   <channels>

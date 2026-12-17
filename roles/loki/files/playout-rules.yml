@@ -67,7 +67,7 @@ groups:
           description: >-
             {{ $labels.pod }} has been unable to connect to CasparCG for over
             a minute, so nothing is being played out. Check that CasparCG is
-            running on the playout host (nodm restarts it after a crash).
+            running on the playout host (nodm or casparcg.service restarts it after a crash).
 
       - alert: FrikanalenPlayoutAirMismatch
         expr: >-

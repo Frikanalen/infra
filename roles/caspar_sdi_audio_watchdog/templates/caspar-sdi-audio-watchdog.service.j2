@@ -1,7 +1,7 @@
 # {{ ansible_managed }}
 [Unit]
 Description=Restart CasparCG when its DeckLink SDI audio is jammed
-After=network-online.target nodm.service
+After=network-online.target {{ caspar_sdi_audio_watchdog_caspar_unit }}.service
 Wants=network-online.target
 
 [Service]
@@ -56,7 +56,7 @@ ExecStart=/usr/bin/python3 -u /usr/local/lib/caspar-sdi-audio-watchdog/caspar-sd
 StateDirectory=caspar-sdi-audio-watchdog
 Restart=always
 RestartSec=10
-# Root, because it restarts nodm. Kept away from everything else.
+# Root, because it restarts CasparCG's service. Kept away from everything else.
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
