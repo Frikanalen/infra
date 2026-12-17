@@ -223,6 +223,7 @@
           # On a PVC rather than the chart's emptyDir, so a pod restart no
           # longer wipes the alert history and the metrics behind it.
           retention: "{{ kube_prometheus_stack_retention }}"
+          retentionSize: "{{ kube_prometheus_stack_retention_size }}"
           storageSpec:
             volumeClaimTemplate:
               spec:
