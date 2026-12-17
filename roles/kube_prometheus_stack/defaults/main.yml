@@ -52,4 +52,10 @@ kube_prometheus_stack_environment: "{{ inventory_hostname }}"
 kube_prometheus_stack_storage_class: ceph-rbd
 kube_prometheus_stack_retention: 15d
 kube_prometheus_stack_prometheus_storage_size: 30Gi
+# Whichever limit comes first wins. Without a size cap, staging's 15 days
+# outgrew its 30Gi volume on 2026-12-15: Prometheus could no longer write
+# its WAL, and every absent()-based rule (KubeAPIDown, PostgresPrimaryDown,
+# the stream stall alerts) fired at once. About 80% of the volume, which
+# leaves room for compaction and the WAL. Raise it with the volume.
+kube_prometheus_stack_retention_size: 24GB
 kube_prometheus_stack_alertmanager_storage_size: 1Gi
