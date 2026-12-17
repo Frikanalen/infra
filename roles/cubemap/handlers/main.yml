@@ -1,4 +1,9 @@
 ---
+- name: Reload systemd for cubemap
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  become: true
+
 # SIGHUP makes cubemap re-read its config without dropping clients.
 - name: Reload cubemap
   ansible.builtin.service:
