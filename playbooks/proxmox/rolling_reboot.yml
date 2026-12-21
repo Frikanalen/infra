@@ -17,7 +17,8 @@
 #   6. wait for the Kubernetes nodes to be Ready, uncordon, wait for the API
 #      and for every node's API server to deliver watch events (a frozen
 #      watch cache leaves new pods Pending while /readyz says ok);
-#   7. wait rolling_reboot_settle_minutes before the next host.
+#   7. lift the alert silences set before the drain, then wait
+#      rolling_reboot_settle_minutes before the next host.
 # Any failure stops the whole run with the host's state left as it is.
 #
 # What this can't hide:
@@ -122,6 +123,31 @@
              | select('search', rolling_reboot_kube_guests | join('|') or '^$nothing') | list }}
       when: rolling_reboot_playout_lines | length > 0
 
+    # Silence what the drains and the host's own reboot set off (pod,
+    # node, Ceph and TargetDown alerts; this host's NodeDown/NodeRebooted),
+    # and nothing else: stream and playout alerts stay live.
+    - name: Silence this host's reboot alerts
+      ansible.builtin.include_role:
+        name: alert_silence
+      vars:
+        alert_silence_environment: production
+        alert_silence_preset: host
+        alert_silence_minutes: 90
+        alert_silence_comment: "Rolling reboot of {{ inventory_hostname }} (playbooks/proxmox/rolling_reboot.yml)"
+
+    - name: Remember the host silence
+      ansible.builtin.set_fact:
+        rolling_reboot_host_silence: "{{ alert_silence_id | default('') }}"
+
+    - name: Silence the alerts the drains set off
+      ansible.builtin.include_role:
+        name: alert_silence
+      vars:
+        alert_silence_environment: production
+        alert_silence_preset: drain
+        alert_silence_minutes: 90
+        alert_silence_comment: "Rolling reboot of {{ inventory_hostname }}: drain of {{ rolling_reboot_kube_guests | join(', ') or 'no nodes' }}"
+
     - name: Drain the Kubernetes nodes on this host
       ansible.builtin.include_tasks: tasks/rolling_reboot_drain.yml
       loop: "{{ rolling_reboot_kube_guests }}"
@@ -198,6 +224,22 @@
       ansible.builtin.include_tasks: tasks/rolling_reboot_watch_check.yml
       vars:
         rolling_reboot_watch_retries: 15
+
+    - name: Lift the drain silence now the nodes are back
+      ansible.builtin.include_role:
+        name: alert_silence
+        tasks_from: expire
+      vars:
+        alert_silence_environment: production
+
+    - name: Lift the host silence
+      ansible.builtin.include_role:
+        name: alert_silence
+        tasks_from: expire
+      vars:
+        alert_silence_environment: production
+        alert_silence_id: "{{ rolling_reboot_host_silence }}"
+      when: rolling_reboot_host_silence | length > 0
 
     - name: Let the clusters settle before the next host
       ansible.builtin.pause:
