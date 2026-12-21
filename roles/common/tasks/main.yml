@@ -20,6 +20,14 @@
     name: zsh
   when: ansible_os_family == "Debian"
 
+# A run limited to --tags sctp/ktls skips the play's fact gathering on
+# recent ansible-core, and the tasks below need ansible_system.
+- name: Gather the minimal facts the module blocks need
+  ansible.builtin.setup:
+    gather_subset: min
+  when: ansible_system is not defined
+  tags: [sctp, ktls]
+
 # The nginx2root chain (CVE-2026-123007 and others, 2026-11-18) ends in a
 # Linux SCTP use-after-free for root, with no kernel fix yet. Nothing here
 # speaks SCTP (SRT, RTMP, RTSP, corosync and Ceph are TCP/UDP), so stop the
