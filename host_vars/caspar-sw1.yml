@@ -13,7 +13,7 @@ casparcg_ffmpeg_path: "udp://239.1.1.50:5004"
 casparcg_ffmpeg_args: >-
   -format mpegts -codec:v h264_nvenc -preset:v p4 -tune:v ll -rc:v cbr
   -b:v 8M -maxrate:v 8M -bufsize:v 4M -g:v 50 -bf:v 0
-  -codec:a mp2 -b:a 192k -filter:a aformat=channel_layouts=stereo
+  -codec:a mp2 -b:a 192k -filter:a pan=stereo|c0=c0|c1=c1
 
 # The Tesla P4 is passed through (data/hosts.yml), so CasparCG renders on
 # it with nvidia_driver instead of Mesa's llvmpipe (playbooks/caspar.yml).
