@@ -27,7 +27,22 @@ jobs:
       # lint fails with syntax-check[unknown-module] on 19 files.
       # .ansible/ is gitignored -- requirements.yml is the source of truth.
       - name: Install collections
+        id: galaxy
+        continue-on-error: true
         run: ansible-galaxy collection install -r requirements.yml -p .ansible/collections
+
+      # Galaxy was down for more than a day in December 2026, which blocked
+      # every pull request. The same collections come from their GitHub
+      # repositories instead; keep the versions inside requirements.yml's
+      # ranges. The lint below still fails if a collection is missing.
+      - name: Install collections from GitHub when Galaxy is down
+        if: steps.galaxy.outcome == 'failure'
+        run: |
+          github=git+https://github.com/ansible-collections
+          ansible-galaxy collection install --no-deps -p .ansible/collections \
+            "$github/kubernetes.core.git,6.6.1" \
+            "$github/community.general.git,11.4.10" \
+            "$github/ansible.posix.git,2.2.2"
 
       # group_vars/all is a symlink to data/, so data/vault.yml is loaded for
       # every host and both checks below fail at parse time without the
