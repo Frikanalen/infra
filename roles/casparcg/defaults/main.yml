@@ -84,6 +84,7 @@ casparcg_ffmpeg_path: "udp://192.168.3.1:5568"
 # the code that's supposed to constrain the filter graph to what the
 # encoder supports is an unimplemented TODO stub, so the 16-channel audio
 # reaches avcodec_open2 unfiltered and mp2 (mono/stereo only) rejects it.
-# Explicitly downmixing via aformat is the only thing that actually
-# constrains it.
-casparcg_ffmpeg_args: "-format mpegts -codec:v mpeg2video -b:v 8M -codec:a mp2 -b:a 192k -filter:a aformat=channel_layouts=stereo"
+# Explicitly filtering to stereo is the only thing that actually constrains
+# it. Pick the two programme channels with pan: aformat=channel_layouts=stereo
+# mixes all 16 down and lowers the level by about 13 dB to leave room for them.
+casparcg_ffmpeg_args: "-format mpegts -codec:v mpeg2video -b:v 8M -codec:a mp2 -b:a 192k -filter:a pan=stereo|c0=c0|c1=c1"
