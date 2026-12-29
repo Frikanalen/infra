@@ -4,5 +4,7 @@ metadata:
   name: media-server-nginx-conf
   namespace: {{ media_server_namespace }}
 data:
+  nginx.conf: |
+{{ lookup('template', 'nginx-main.conf.j2') | indent(4, first=True) }}
   default.conf: |
 {{ lookup('template', 'nginx.conf.j2') | indent(4, first=True) }}
