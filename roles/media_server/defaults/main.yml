@@ -11,6 +11,14 @@
 media_server_namespace: "{{ frikanalen_app_namespace }}"
 media_server_replicas: 2
 
+# Memory goes to open downloads, not to nginx itself: file pages and TCP send
+# buffers, both charged to the pod. At 128Mi with uncapped buffers, 15-20
+# simultaneous downloads of large archive files got the pods OOM-killed
+# (2026-12-29).
+media_server_memory_limit: 512Mi
+media_server_worker_processes: 4
+media_server_send_buffer: 512k
+
 # Plain, official nginx -- byte-range support (needed for video seeking) is
 # built into its static file handling with no config. The pod runs it as
 # uid 101 (the image's nginx user) on a read-only root filesystem; it listens

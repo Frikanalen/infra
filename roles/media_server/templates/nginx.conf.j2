@@ -1,6 +1,9 @@
 # {{ ansible_managed }}
 server {
-    listen 8080;
+    # Without sndbuf the kernel lets each connection queue up to 4 MiB
+    # (tcp_wmem), all of it charged to the pod's memory limit. The other end
+    # is Traefik, on the cluster network, so a small buffer costs no speed.
+    listen 8080 sndbuf={{ media_server_send_buffer }};
     server_name _;
     root /usr/share/nginx/html;
 

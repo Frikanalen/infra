@@ -15,9 +15,9 @@ spec:
       labels:
         app: media-server
       annotations:
-        # Rolls the pods when the server block changes -- the Deployment
+        # Rolls the pods when the nginx config changes -- the Deployment
         # doesn't otherwise watch the ConfigMap it mounts.
-        checksum/config: "{{ lookup('template', 'nginx.conf.j2') | hash('sha256') }}"
+        checksum/config: "{{ (lookup('template', 'nginx-main.conf.j2') ~ lookup('template', 'nginx.conf.j2')) | hash('sha256') }}"
     spec:
       securityContext:
         runAsNonRoot: true
@@ -40,21 +40,28 @@ spec:
               cpu: 50m
               memory: 32Mi
             limits:
-              memory: 128Mi
+              memory: {{ media_server_memory_limit }}
           readinessProbe:
             httpGet:
               path: /healthz
               port: http
+          # Slow is not dead: a restart cuts off every download in progress,
+          # so give a busy server more than the default 1 s to answer.
           livenessProbe:
             httpGet:
               path: /healthz
               port: http
+            timeoutSeconds: 5
           volumeMounts:
             # The export's root lands exactly where the URL path expects it
             # (e.g. /media/622346/...), so nginx needs no rewrite or
             # strip-prefix step to serve it.
             - name: archive
               mountPath: "/usr/share/nginx/html{{ media_server_path }}"
+              readOnly: true
+            - name: nginx-conf
+              mountPath: /etc/nginx/nginx.conf
+              subPath: nginx.conf
               readOnly: true
             - name: nginx-conf
               mountPath: /etc/nginx/conf.d/default.conf
