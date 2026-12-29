@@ -12,6 +12,7 @@
     state: present
     update_cache: true
   become: true
+  when: not casparcg_headless
 
 - name: Create the directory for locally built packages
   ansible.builtin.file:
@@ -180,7 +181,7 @@
   when: casparcg_coredump
 
 # nodm's PAM session (/etc/pam.d/nodm) runs pam_limits, so this reaches the
-# server at its next start. CasparCG ignores a refused realtime call, so
+# server at its next start (casparcg.service sets LimitRTPRIO itself). CasparCG ignores a refused realtime call, so
 # check with `chrt -p` on its threads after a restart.
 - name: Allow the casparcg user realtime priority
   ansible.builtin.copy:
@@ -211,6 +212,7 @@
     group: root
     mode: "0644"
   become: true
+  when: not casparcg_headless
 
 - name: Render casparcg.config to /etc
   ansible.builtin.template:
@@ -221,9 +223,63 @@
     mode: "0644"
   become: true
 
+# casparcg_headless: CasparCG as a systemd service without X. Either switch
+# stops one and starts the other, so CasparCG is off air for a few seconds.
+- name: Install the headless CasparCG service
+  ansible.builtin.template:
+    src: casparcg.service.j2
+    dest: /etc/systemd/system/casparcg.service
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+  when: casparcg_headless
+
+- name: Stop and disable nodm (headless)
+  ansible.builtin.systemd_service:
+    name: nodm
+    state: stopped
+    enabled: false
+  become: true
+  failed_when: false
+  when: casparcg_headless
+
+- name: Start and enable the headless CasparCG service
+  ansible.builtin.systemd_service:
+    name: casparcg
+    state: started
+    enabled: true
+    daemon_reload: true
+  become: true
+  when: casparcg_headless
+
+- name: Check for a headless CasparCG service
+  ansible.builtin.stat:
+    path: /etc/systemd/system/casparcg.service
+  register: casparcg_service_unit
+  when: not casparcg_headless
+
+- name: Stop and remove the headless CasparCG service (back to nodm)
+  when: not casparcg_headless and casparcg_service_unit.stat.exists
+  become: true
+  block:
+    - name: Stop and disable casparcg.service
+      ansible.builtin.systemd_service:
+        name: casparcg
+        state: stopped
+        enabled: false
+    - name: Remove casparcg.service
+      ansible.builtin.file:
+        path: /etc/systemd/system/casparcg.service
+        state: absent
+    - name: Reload systemd
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+
 - name: Ensure nodm service is started and enabled
   ansible.builtin.service:
     name: nodm
     state: started
     enabled: true
   become: true
+  when: not casparcg_headless

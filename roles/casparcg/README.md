@@ -1,6 +1,6 @@
 # Ansible Role: casparcg
 
-This role installs CasparCG Server with its CEF dependencies, sets up a dedicated user, copies the configuration, and uses nodm to auto-login into a CasparCG session.
+This role installs CasparCG Server with its CEF dependencies, sets up a dedicated user, copies the configuration, and uses nodm to auto-login into a CasparCG session, or with `casparcg_headless` runs it as a systemd service without X.
 
 ## Role Variables
 
@@ -19,6 +19,8 @@ This role installs CasparCG Server with its CEF dependencies, sets up a dedicate
 | `casparcg_coredump` | `true` | Keep every CasparCG crash dump with systemd-coredump (`coredumpctl`) instead of apport |
 | `nodm_xsession`          | `/usr/local/bin/casparcg_xsession.sh`  | nodm XSession script                                                          |
 | `nodm_enabled`           | `true`                                 | Enable nodm                                                                   |
+| `casparcg_headless`      | `false`                                | Run CasparCG as `casparcg.service` with no X server (EGL, CEF ozone headless) instead of nodm's X session; switching either way takes CasparCG off air for a few seconds |
+| `casparcg_html_angle_backend` | `""`                              | CEF ANGLE backend (`<html><angle-backend>`); empty keeps CasparCG's default (gl under X, vulkan headless) |
 | `casparcg_video_mode`    | `720p5000`                             | Channel video mode                                                            |
 | `casparcg_consumers`     | `["decklink"]`                         | Consumers on the channel: `decklink`, `ffmpeg` or both                        |
 | `casparcg_decklink_*`    | See defaults                           | Decklink consumer settings, used when `casparcg_consumers` has `decklink`     |

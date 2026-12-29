@@ -28,6 +28,9 @@
   delay: 10
   until: nvidia_smi_verify.rc == 0
 
+# Only for hosts that run X: a headless CasparCG host (casparcg_headless)
+# renders through EGL and needs no xorg.conf.
+#
 # Xorg won't auto-pick a device when both the passed-through NVIDIA GPU and
 # QEMU's virtual VGA are present ("Cannot run in framebuffer mode. Please
 # specify busIDs for all framebuffer devices"), so it needs an explicit
@@ -42,6 +45,7 @@
   changed_when: false
   # Read-only, and the BusID below needs its output even under --check.
   check_mode: false
+  when: not (casparcg_headless | default(false))
 
 - name: Compute Xorg BusID for the NVIDIA GPU
   ansible.builtin.set_fact:
@@ -49,6 +53,7 @@
       PCI:{{ nvidia_pci_address.stdout.split(':')[1] | int(base=16) }}:{{
       nvidia_pci_address.stdout.split(':')[2].split('.')[0] | int(base=16) }}:{{
       nvidia_pci_address.stdout.split(':')[2].split('.')[1] | int(base=16) }}
+  when: not (casparcg_headless | default(false))
 
 - name: Generate xorg.conf pinned to the NVIDIA GPU
   ansible.builtin.command: >-
@@ -56,6 +61,7 @@
     --allow-empty-initial-configuration --no-probe-all-gpus
   args:
     creates: /etc/X11/xorg.conf
+  when: not (casparcg_headless | default(false))
 
 # unattended-upgrades upgraded the 580 packages on caspar1 on 2026-12-05
 # (580.178.04 -> 580.196.07) while the old kernel module stayed loaded:

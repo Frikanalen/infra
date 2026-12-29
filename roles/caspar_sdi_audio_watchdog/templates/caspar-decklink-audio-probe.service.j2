@@ -1,7 +1,7 @@
 # {{ ansible_managed }}
 [Unit]
 Description=DeckLink consumer audio-state uprobes on CasparCG (bpftrace)
-After=nodm.service
+After={{ caspar_sdi_audio_watchdog_caspar_unit }}.service
 
 [Service]
 ExecStart=/bin/sh /usr/local/lib/caspar-sdi-audio-watchdog/caspar-decklink-audio-probe.sh {{ caspar_sdi_audio_probe_build_id }}

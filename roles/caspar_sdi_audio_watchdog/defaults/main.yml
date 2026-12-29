@@ -36,8 +36,11 @@ caspar_sdi_audio_watchdog_failure_reset_seconds: 300
 caspar_sdi_audio_watchdog_max_restarts: 0
 caspar_sdi_audio_watchdog_window_seconds: 21600
 
+# The unit CasparCG runs under: casparcg.service on a headless host
+# (roles/casparcg casparcg_headless), else nodm's X session.
+caspar_sdi_audio_watchdog_caspar_unit: "{{ 'casparcg' if casparcg_headless | default(false) else 'nodm' }}"
 # The same restart as by hand; playout re-cues on reconnect in ~2 s.
-caspar_sdi_audio_watchdog_restart_command: "systemctl restart nodm"
+caspar_sdi_audio_watchdog_restart_command: "systemctl restart {{ caspar_sdi_audio_watchdog_caspar_unit }}"
 # Cheaper first remedy: re-create the DeckLink consumer over AMCP
 # (files/caspar-recreate-decklink.py: REMOVE 1-301, wait until it's gone,
 # ADD 1-301 DECKLINK 1 EMBEDDED_AUDIO INTERNAL_KEY, check INFO 1). About a
