@@ -20,6 +20,14 @@
     name: zsh
   when: ansible_os_family == "Debian"
 
+# A run limited to --tags sctp/ktls skips the play's fact gathering on
+# recent ansible-core, and the tasks below need ansible_system.
+- name: Gather the minimal facts the module blocks need
+  ansible.builtin.setup:
+    gather_subset: min
+  when: ansible_system is not defined
+  tags: [sctp, ktls]
+
 # The nginx2root chain (CVE-2026-123007 and others, 2026-11-18) ends in a
 # Linux SCTP use-after-free for root, with no kernel fix yet. Nothing here
 # speaks SCTP (SRT, RTMP, RTSP, corosync and Ceph are TCP/UDP), so stop the
@@ -41,6 +49,76 @@
     state: absent
   when: ansible_system == "Linux"
   tags: sctp
+
+# Dirty Wrap (CVE-2026-145930, disclosed 2026-12-16): a page-cache write in
+# the kernel TLS module (net/tls) gives any local user root, and container
+# escape where the module is already loaded. Fixed upstream in 6.1.195,
+# 6.6.165, 6.12.122, 6.18.68 and 7.3.9; distribution kernels follow, and a
+# host is only fixed once it has rebooted into one. Until then, stop the
+# module from loading. Nothing here uses kTLS (Traefik, nginx, Ceph msgr2
+# and NFS all do TLS in userspace or not at all).
+#
+# The bonding driver depends on tls, so this would leave a host with a bond
+# (the Proxmox hosts and file01: LACP bond0 under vmbr0) without a network
+# after its next boot. Those hosts are skipped and need the fixed kernel.
+- name: Check for bonded interfaces
+  ansible.builtin.stat:
+    path: /proc/net/bonding
+  register: common_bonding
+  when: ansible_system == "Linux"
+  tags: ktls
+
+- name: Block the kernel TLS module (Dirty Wrap, CVE-2026-145930)
+  ansible.builtin.copy:
+    dest: /etc/modprobe.d/disable-ktls.conf
+    mode: "0644"
+    content: |
+      # Managed by Ansible (roles/common). See roles/common/tasks/main.yml.
+      # Remove once the host runs a kernel with the CVE-2026-145930 fix.
+      install tls /bin/false
+  when:
+    - ansible_system == "Linux"
+    - not common_bonding.stat.exists
+    - common_block_ktls | default(true)
+  tags: ktls
+
+# Only unload it when nothing holds it: a kTLS socket that is open pins
+# the module, and the block above still keeps it out after the next boot.
+- name: Read whether the TLS module is loaded and in use
+  ansible.builtin.slurp:
+    src: /sys/module/tls/refcnt
+  register: common_tls_refcnt
+  failed_when: false
+  when:
+    - ansible_system == "Linux"
+    - not common_bonding.stat.exists
+    - common_block_ktls | default(true)
+  tags: ktls
+
+- name: Unload the TLS module if it is loaded and unused
+  community.general.modprobe:
+    name: tls
+    state: absent
+  when:
+    - ansible_system == "Linux"
+    - not common_bonding.stat.exists
+    - common_block_ktls | default(true)
+    - common_tls_refcnt.content is defined
+    - (common_tls_refcnt.content | b64decode | trim) == "0"
+  tags: ktls
+
+- name: Report a TLS module that is still in use
+  ansible.builtin.debug:
+    msg: >-
+      tls is loaded with refcnt {{ common_tls_refcnt.content | b64decode | trim }};
+      left loaded, it stays out after the next reboot.
+  when:
+    - ansible_system == "Linux"
+    - not common_bonding.stat.exists
+    - common_block_ktls | default(true)
+    - common_tls_refcnt.content is defined
+    - (common_tls_refcnt.content | b64decode | trim) != "0"
+  tags: ktls
 
 # FreeBSD-specific tasks
 - name: Ensure sudo group exists
