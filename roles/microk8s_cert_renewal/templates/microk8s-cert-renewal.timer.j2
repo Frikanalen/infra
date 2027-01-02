@@ -1,0 +1,11 @@
+# Managed by Ansible (roles/microk8s_cert_renewal)
+[Unit]
+Description=Check MicroK8s certificates weekly
+
+[Timer]
+OnCalendar={{ microk8s_cert_renewal_on_calendar }}
+RandomizedDelaySec={{ microk8s_cert_renewal_random_delay }}
+Persistent=true
+
+[Install]
+WantedBy=timers.target

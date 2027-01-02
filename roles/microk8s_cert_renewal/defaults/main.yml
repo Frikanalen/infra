@@ -1,0 +1,12 @@
+---
+microk8s_cert_renewal_certs_dir: /var/snap/microk8s/current/certs
+microk8s_cert_renewal_backup_dir: /var/snap/microk8s/common/certs-renewal-backup
+microk8s_cert_renewal_script_path: /usr/local/sbin/microk8s-cert-renewal
+
+# Renew when a certificate has fewer days than this left. They last 365 days.
+microk8s_cert_renewal_days_left: 45
+
+# Weekly leaves several attempts before anything expires. The random delay
+# keeps the nodes from all renewing at once.
+microk8s_cert_renewal_on_calendar: "Tue 10:00"
+microk8s_cert_renewal_random_delay: 4h
