@@ -1,0 +1,30 @@
+---
+- name: Install the certificate renewal script
+  ansible.builtin.copy:
+    src: microk8s-cert-renewal.sh
+    dest: "{{ microk8s_cert_renewal_script_path }}"
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the certificate renewal units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - microk8s-cert-renewal.service
+    - microk8s-cert-renewal.timer
+  notify: Reload systemd for the certificate renewal
+
+- name: Apply the unit changes before enabling the timer
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable the certificate renewal timer
+  ansible.builtin.systemd_service:
+    name: microk8s-cert-renewal.timer
+    enabled: true
+    state: started
+  when: not ansible_check_mode

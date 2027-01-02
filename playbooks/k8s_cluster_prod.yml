@@ -6,7 +6,7 @@
 #
 #   ansible-playbook playbooks/k8s_cluster_prod.yml
 #
-# Tags: bootstrap (everything here), plus seed / join / kubectl / helm / nfs / gpu-labels / gpu /
+# Tags: bootstrap (everything here), plus seed / join / kubectl / helm / certs / nfs / gpu-labels / gpu /
 # cubemap-sysctl.
 
 - name: Seed the kubeprod cluster
@@ -84,6 +84,8 @@
       tags: [kubectl]
     - role: k8s_base_helm
       tags: [helm]
+    - role: microk8s_cert_renewal
+      tags: [certs]
     # nfs-common only -- nfs_client_mounts is deliberately left unset here.
     # roles/media_server mounts the archive as a raw k8s NFS volume, which
     # kubelet mounts per-pod on whichever node it lands on; it just needs

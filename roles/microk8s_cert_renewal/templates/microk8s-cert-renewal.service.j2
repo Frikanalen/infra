@@ -1,0 +1,10 @@
+# Managed by Ansible (roles/microk8s_cert_renewal)
+[Unit]
+Description=Renew MicroK8s certificates that are close to expiry
+
+[Service]
+Type=oneshot
+Environment=CERTS_DIR={{ microk8s_cert_renewal_certs_dir }}
+Environment=BACKUP_DIR={{ microk8s_cert_renewal_backup_dir }}
+Environment=DAYS_LEFT={{ microk8s_cert_renewal_days_left }}
+ExecStart={{ microk8s_cert_renewal_script_path }}
